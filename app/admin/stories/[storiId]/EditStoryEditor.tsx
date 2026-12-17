@@ -38,7 +38,7 @@ import MasterStoryActions from "@/components/admin/stories/MasterStoryActions";
 import DeleteStoriModal from "@/components/admin/stories/DeleteStoriModal";
 import SaveIndicator from "@/components/admin/editor/SaveIndicator";
 import CharacterCount from "@/components/admin/editor/CharacterCount";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/media";
 import type { EditorBlock } from "@/context/StoryEditorContext";
 import type { BlockType } from "@/types/story";
 
@@ -246,7 +246,7 @@ export default function EditStoryEditor({
         let coverPublicId: string | undefined;
 
         if (pendingCoverFile) {
-          const result = await uploadToCloudinary(pendingCoverFile);
+          const result = await uploadImage(pendingCoverFile, "story");
           finalCoverImage = result.url;
           coverPublicId = result.publicId;
         }
@@ -255,7 +255,7 @@ export default function EditStoryEditor({
           blocks.map(async (block) => {
             const file = pendingBlockFiles[block.id];
             if (file) {
-              const result = await uploadToCloudinary(file);
+              const result = await uploadImage(file, "story");
               return { ...block, image_url: result.url, image_public_id: result.publicId };
             }
             return block;

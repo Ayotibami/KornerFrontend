@@ -15,7 +15,7 @@
 6. [Authentication & Middleware](#6-authentication--middleware)
 7. [Data Types](#7-data-types)
 8. [API Layer](#8-api-layer)
-9. [Image Uploads (Cloudinary)](#9-image-uploads-cloudinary)
+9. [Image Uploads (ImageKit)](#9-image-uploads-imagekit)
 10. [Utility Functions](#10-utility-functions)
 11. [Story Editor Context](#11-story-editor-context)
 12. [UI Components](#12-ui-components)
@@ -59,7 +59,7 @@ The public-facing site (where readers see stories) also lives in this repo under
 | TypeScript | 5+ | Type safety |
 | Tailwind CSS | v4 | Styling (CSS-first config, no `tailwind.config.ts`) |
 | TipTap | 3.x | Rich text editor (built on ProseMirror) |
-| Cloudinary | (direct API) | Image hosting and CDN |
+| ImageKit | (direct API) | Image hosting and CDN (new uploads). Old images are still on Cloudinary until migrated |
 | Sonner | latest | Toast notifications |
 | date-fns | latest | Relative and formatted date output |
 | Lucide React | latest | Icon library |
@@ -163,7 +163,9 @@ kornerfrontend/
 │   └── theme.ts                          # PRIMARY and SECONDARY hex color values
 ├── lib/
 │   ├── api.ts                            # apiRequest() — central authenticated fetch
-│   ├── cloudinary.ts                     # uploadToCloudinary() — direct browser upload
+│   ├── media.ts                          # uploadImage() — signed direct browser upload to ImageKit
+│   ├── mediaActions.ts                   # server action: getUploadSignature()
+│   ├── cloudinary.ts                     # legacy unsigned Cloudinary upload (fallback only)
 │   ├── font.ts                           # Nunito font definition
 │   ├── utils.ts                          # formatDate(), formatFullDate(), capitalize()
 │   └── validation.ts                     # validatePassword()
@@ -323,7 +325,7 @@ type Block = {
   id: string
   block_type: BlockType
   content: string      // HTML for text blocks; empty string for image blocks
-  image_url: string    // Cloudinary URL for image blocks; empty string otherwise
+  image_url: string    // Image URL for image blocks (ImageKit; older ones Cloudinary); empty string otherwise
   position: number     // 1-based, controls rendering order
 }
 ```
@@ -424,15 +426,23 @@ What it does:
 
 ---
 
-## 9. Image Uploads (Cloudinary)
+## 9. Image Uploads (ImageKit)
 
-### `lib/cloudinary.ts` — `uploadToCloudinary()`
+### `lib/media.ts` — `uploadImage(file, purpose)`
 
 ```ts
-uploadToCloudinary(file: File): Promise<string>
+uploadImage(file: File, purpose: "story" | "newsletter" | "push" | "avatar"): Promise<{ url: string; publicId: string }>
 ```
 
-Uploads directly from the browser to Cloudinary using an unsigned upload preset. Returns the permanent CDN URL. Throws on failure.
+Every image upload goes through this one function. It asks the backend for a one-time signature (`getUploadSignature` in `lib/mediaActions.ts`, a server action — the admin token lives in an httpOnly cookie the browser cannot read), then sends the file **straight from the browser to ImageKit**. Image bytes never pass through Korner servers. Returns the permanent CDN URL and the ImageKit `fileId` (stored as the `*_public_id` column, used later to delete the file). Throws on failure.
+
+- `purpose` picks the ImageKit folder (`korner/stories`, `korner/newsletter`, `korner/push`, `korner/avatars`). The backend only signs folders from that fixed list.
+- `avatar` is the one purpose that works without being logged in: the signup page uploads a profile picture before the account exists, so it uses the backend's public, rate-limited `/media/signup-signature`.
+- Each attempt fetches a **fresh** signature (ImageKit tokens are one-time). Network errors and 5xx are retried up to 3 times; a rejected file or signature is not.
+- Files over 25 MB are refused before any network call (ImageKit free-plan limit).
+- While the backend still has `MEDIA_PROVIDER=cloudinary` (or predates the signature endpoint), the signature answer says so and `lib/cloudinary.ts` runs the original unsigned Cloudinary upload instead, so nothing changes until the backend is flipped.
+- `lib/ogImage.ts` builds the 1200×630 link-preview JPEG with an ImageKit transform (`?tr=w-1200,h-630,fo-auto,f-jpg,q-80`) for new covers; old Cloudinary covers keep their Cloudinary transform.
+- `next.config.ts` must list every image host used with `<Image>` (`ik.imagekit.io` and `res.cloudinary.com`).
 
 ### Upload flow (CoverImage, ImageUploader, AvatarPicker)
 
@@ -440,7 +450,7 @@ Uploads directly from the browser to Cloudinary using an unsigned upload preset.
 1. User selects file
 2. Create local blob URL → show as optimistic preview immediately
 3. setUploading(true) + onUploadStart() [increments uploadingCount in context]
-4. try: upload to Cloudinary
+4. try: upload to ImageKit (uploadImage)
 5.   success → onChange(permanentUrl)
 6.   failure → revert preview to original URL + toast.error()
 7. finally: setUploading(false) + onUploadEnd() [always runs, even on error]
@@ -502,7 +512,7 @@ The provider (`StoryEditorProvider`) is mounted in the layout files for both the
 | `subTitle` | `string` | Story subtitle |
 | `excerpt` | `string` | Short teaser text |
 | `readTime` | `string` | Estimated reading time (e.g., "5 min read") |
-| `coverImage` | `string \| null` | Cloudinary URL of the cover image |
+| `coverImage` | `string \| null` | Image URL of the cover image (ImageKit; older ones Cloudinary) |
 | `blocks` | `EditorBlock[]` | Ordered array of content blocks |
 | `uploadingCount` | `number` | Number of in-progress image uploads |
 
@@ -513,7 +523,7 @@ type EditorBlock = {
   id: string         // client-only UUID — used as React key, NOT sent to API
   block_type: BlockType
   content: string    // HTML string for text blocks
-  image_url: string  // Cloudinary URL for image blocks
+  image_url: string  // Image URL for image blocks (ImageKit; older ones Cloudinary)
   position: number   // 1-based display order
 }
 ```
@@ -527,13 +537,13 @@ Inserts a new block at `atPosition`, shifting all existing blocks at or after th
 Updates the HTML content of a block at a given position. Skips image blocks.
 
 **`updateImageBlock(pos, url)`**
-Updates the Cloudinary URL of an image block at a given position.
+Updates the image URL of an image block at a given position.
 
 **`deleteBlock(pos)`**
 Removes a block and renumbers all remaining blocks so positions stay sequential (1, 2, 3…). Without renumbering, position gaps would break `insertBlock`'s shift arithmetic.
 
 **`incrementUploading()` / `decrementUploading()`**
-Track in-flight Cloudinary uploads. `decrementUploading` uses `Math.max(0, c - 1)` to prevent going below zero.
+Track in-flight image uploads. `decrementUploading` uses `Math.max(0, c - 1)` to prevent going below zero.
 
 ### Seeding the context (edit page)
 
@@ -741,7 +751,7 @@ Full-width rounded image at the top of the story. Height: `clamp(320px, 55vw, 48
 
 ### ImageUploader (`components/admin/editor/ImageUploader.tsx`)
 
-Inline image block (16:9 `aspect-video`). Uses Next.js `<Image fill>` with `unoptimized` (images are from Cloudinary which has its own CDN).
+Inline image block (16:9 `aspect-video`). Uses Next.js `<Image fill>` with `unoptimized` (images are served from ImageKit/Cloudinary, which have their own CDNs).
 
 ### RichTextEditor (`components/admin/editor/RichTextEditor.tsx`)
 

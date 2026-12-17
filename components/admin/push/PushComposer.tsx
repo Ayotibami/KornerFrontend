@@ -17,7 +17,7 @@ import { Send, Loader2, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { sendPushBroadcast } from "@/app/admin/push/action";
 import ImageUploader from "@/components/admin/editor/ImageUploader";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/media";
 
 const INPUT_BASE =
   "w-full text-[0.95rem] border-2 border-secondary dark:border-[#2a4a7a] bg-[#F0F5FF] dark:bg-[#1e2a3a] text-[#0f1e3d] dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 px-4 py-3 rounded-xl outline-none transition-[border-color,box-shadow,background-color] duration-200 focus:border-primary focus:bg-white dark:focus:bg-[#243347] focus:ring-2 focus:ring-primary/10 disabled:opacity-60 disabled:cursor-not-allowed";
@@ -52,7 +52,7 @@ export default function PushComposer({
       try {
         let finalImageUrl: string | undefined;
         if (pendingImageFile) {
-          const uploaded = await uploadToCloudinary(pendingImageFile);
+          const uploaded = await uploadImage(pendingImageFile, "push");
           finalImageUrl = uploaded.url;
         }
 

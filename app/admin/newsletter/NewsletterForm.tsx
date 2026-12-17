@@ -8,7 +8,7 @@ import ScheduleFields, { formatScheduled, toScheduledAtIso } from "@/components/
 import HeaderImagePicker from "@/components/admin/newsletter/HeaderImagePicker";
 import SendNewsletterConfirmModal from "@/components/admin/newsletter/SendNewsletterConfirmModal";
 import { sendNewsletter } from "./action";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/media";
 
 type Mode = "now" | "schedule";
 
@@ -76,7 +76,7 @@ export default function NewsletterForm({
         let imagePublicId: string | null = null;
 
         if (pendingImageFile) {
-          const uploaded = await uploadToCloudinary(pendingImageFile);
+          const uploaded = await uploadImage(pendingImageFile, "newsletter");
           finalImageUrl = uploaded.url;
           imagePublicId = uploaded.publicId;
         }

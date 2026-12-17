@@ -9,7 +9,7 @@ import MailBodyEditor from "@/components/admin/editor/MailBodyEditor";
 import ScheduleFields, { toScheduledAtIso } from "@/components/admin/newsletter/ScheduleFields";
 import HeaderImagePicker from "@/components/admin/newsletter/HeaderImagePicker";
 import { getNewsletter, updateNewsletter } from "@/app/admin/newsletter/action";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/media";
 
 type FetchState = "loading" | "ready" | "error";
 
@@ -82,7 +82,7 @@ export default function NewsletterEditModal({
         let imagePublicId: string | null = null;
 
         if (pendingImageFile) {
-          const uploaded = await uploadToCloudinary(pendingImageFile);
+          const uploaded = await uploadImage(pendingImageFile, "newsletter");
           finalImageUrl = uploaded.url;
           imagePublicId = uploaded.publicId;
         } else if (imageUrl !== originalImageUrl) {

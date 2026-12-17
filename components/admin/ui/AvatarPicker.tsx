@@ -1,7 +1,7 @@
 "use client";
 
 import { PRIMARY } from "@/constants/theme";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/media";
 import { Loader2, Plus, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,7 +23,7 @@ export default function AvatarPicker({
     setUploading(true);
     onUploadingChange?.(true);
     try {
-      const result = await uploadToCloudinary(file);
+      const result = await uploadImage(file, "avatar");
       onUploadComplete({ url: result.url, publicId: result.publicId });
     } catch {
       setPreviewUrl(initialUrl ?? null);
