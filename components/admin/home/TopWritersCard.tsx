@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 import { Trophy } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 
@@ -56,7 +56,7 @@ export default async function TopWritersCard() {
                 </div>
                 <div className="relative w-7 h-7 rounded-full overflow-hidden bg-slate-200 dark:bg-[#2d3748] flex-shrink-0 ring-1 ring-white dark:ring-[#1a1f2e]">
                   {avatar_url && (
-                    <Image
+                    <SafeImage
                       src={avatar_url}
                       alt={admin_name}
                       fill

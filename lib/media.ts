@@ -7,6 +7,7 @@
 // instead — nothing changes until the backend flips MEDIA_PROVIDER.
 
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { shrinkImage } from "@/lib/imageShrink";
 import { getUploadSignature } from "@/lib/mediaActions";
 import type { ImageKitSignature, UploadedImage, UploadPurpose } from "@/types/media";
 
@@ -60,7 +61,12 @@ export async function uploadToImageKit(file: File, sig: ImageKitSignature): Prom
 }
 
 // Throws on failure — callers catch it and show their own toast.
-export async function uploadImage(file: File, purpose: UploadPurpose): Promise<UploadedImage> {
+export async function uploadImage(original: File, purpose: UploadPurpose): Promise<UploadedImage> {
+  // Phone photos are 5–12 MB; nothing in Korner shows them that large. Shrinking
+  // first makes the upload several times faster and keeps story pages light.
+  // GIFs, small files and anything it can't improve come back unchanged.
+  const file = await shrinkImage(original);
+
   if (file.size > MAX_IMAGE_BYTES) {
     throw new Error(`That image is too big — keep it under ${MAX_IMAGE_BYTES / 1024 / 1024}MB.`);
   }

@@ -14,7 +14,7 @@
 // — same nested-clickable pattern as StoryCard.tsx and StoriesCardClient.tsx.
 
 import { useState, useTransition } from "react";
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 
 import Link from "next/link";
 import { ShieldCheck, ShieldAlert, Loader2, BookOpen } from "lucide-react";
@@ -97,7 +97,7 @@ export default function WriterCard({
           }`}
         >
           {admin.avatar_url && (
-            <Image
+            <SafeImage
               src={admin.avatar_url}
               alt={admin.admin_name}
               fill

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Sticker } from "lucide-react";
 import GifStickerPicker from "@/components/admin/media/GifStickerPicker";
@@ -44,7 +44,7 @@ export default function ImageUploader({ mode, url, onFilePicked, enableGifPicker
         }}
       >
         {previewUrl && (
-          <Image
+          <SafeImage
             src={previewUrl}
             alt="Story image"
             width={0}
@@ -74,7 +74,7 @@ export default function ImageUploader({ mode, url, onFilePicked, enableGifPicker
         style={{ borderRadius: "clamp(8px, 2vw, 16px)" }}
       >
         {previewUrl && (
-          <Image
+          <SafeImage
             src={previewUrl}
             alt="Story image"
             fill

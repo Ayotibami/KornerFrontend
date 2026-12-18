@@ -8,7 +8,7 @@
 // variant="avatar"  — renders the 50px avatar circle (replaces the static Avatar component)
 // variant="icon"    — renders the User icon button (replaces the dead User icon)
 
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 
 import { useState } from "react";
 import { User } from "lucide-react";
@@ -35,7 +35,7 @@ export default function ProfileTrigger({
             className="relative w-full h-full rounded-full border-2 border-primary bg-secondary overflow-hidden cursor-pointer transition-opacity hover:opacity-80 active:opacity-60"
           >
             {profile?.avatar_url && (
-              <Image
+              <SafeImage
                 src={profile.avatar_url}
                 fill
                 alt="Admin avatar"

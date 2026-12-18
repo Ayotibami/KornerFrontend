@@ -2,7 +2,7 @@
 
 import { nunito } from "@/lib/font";
 
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -107,7 +107,7 @@ export default function StoriCard({
           }}
         >
           {image && (
-            <Image
+            <SafeImage
               src={image}
               alt={title}
               fill
@@ -206,7 +206,7 @@ export default function StoriCard({
                 }}
               >
                 {authorAvatar && (
-                  <Image
+                  <SafeImage
                     src={authorAvatar}
                     alt={authorName}
                     fill

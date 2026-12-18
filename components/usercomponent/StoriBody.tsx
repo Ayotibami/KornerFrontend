@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { nunito } from "@/lib/font";
 
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 import { FaQuoteLeft } from "react-icons/fa";
 import { useStoryTheme } from "@/context/StoryThemeContext";
 import { headingToSafeHtml } from "@/lib/headingHtml";
@@ -149,6 +149,11 @@ function ImageBlock({
 }) {
   const src = image_url || content;
   const [loaded, setLoaded] = useState(false);
+  // A picture that can't be loaded (deleted, or hosted somewhere that's gone)
+  // would otherwise leave a grey skeleton box that never fills in. Drop the
+  // block entirely so the story reads cleanly without it.
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
 
   return (
     <div
@@ -165,7 +170,7 @@ function ImageBlock({
       }}
     >
       {src ? (
-        <Image
+        <SafeImage
           src={src}
           alt={storyTitle}
           width={0}
@@ -179,6 +184,7 @@ function ImageBlock({
             margin: "0 auto",
           }}
           onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
         />
       ) : null}
     </div>

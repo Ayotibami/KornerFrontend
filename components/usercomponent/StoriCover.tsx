@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { nunito } from "@/lib/font";
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 
 import AnimatedClock from "./AnimatedClock";
 
@@ -187,7 +187,7 @@ export default function StoriCover({
       >
         {/* Cover image — Next.js optimizes, resizes, and caches this on Vercel's CDN */}
         {coverImage && (
-          <Image
+          <SafeImage
             src={coverImage}
             alt={title}
             fill

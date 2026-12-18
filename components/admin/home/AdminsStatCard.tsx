@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+﻿import SafeImage from "@/components/shared/SafeImage";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { apiRequest } from "@/lib/api";
@@ -93,7 +93,7 @@ export default async function AdminsStatCard() {
               }}
             >
               {admin.avatar_url && (
-                <Image
+                <SafeImage
                   src={admin.avatar_url}
                   alt={admin.admin_name}
                   fill

@@ -20,7 +20,7 @@
 
 import { useEffect, useState } from "react";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import Image from "next/image";
+import SafeImage from "@/components/shared/SafeImage";
 
 import { createPortal } from "react-dom";
 import { X, Loader2, ShieldCheck, ShieldAlert, Crown, Users, Trash2, Lock } from "lucide-react";
@@ -137,7 +137,7 @@ export default function AdminDetailModal({
                 }`}
               >
                 {admin.avatar_url && (
-                  <Image
+                  <SafeImage
                     src={admin.avatar_url}
                     fill
                     alt={admin.admin_name}
