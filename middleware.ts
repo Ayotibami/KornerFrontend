@@ -2,13 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BASE_URL = process.env.API_URL ?? "";
 
+// Vercel kills middleware that has not answered after about 25 seconds
+// (MIDDLEWARE_INVOCATION_TIMEOUT), and a sleeping backend can take longer than
+// that to wake. Give up first, so we decide what the admin sees.
+const REFRESH_TIMEOUT_MS = 20_000;
+
 // Runs before every request matched by the config below.
 //
 // Flow:
 //   1. auth_token cookie present → let through (token still valid)
 //   2. auth_token missing, refresh_token present → call POST /admin/refresh
-//        success → set new auth_token cookie, let through
-//        failure → redirect to login
+//        success     → set new auth_token cookie, let through
+//        refused     → redirect to login
+//        no answer   → backend is asleep or down; keep the admin logged in
+//                        page load   → "waking up" page that retries by itself
+//                        form/button → let through; apiRequest refreshes there,
+//                                      where it may wait for the backend
 //   3. neither cookie → redirect to login
 //
 // The matcher excludes /admin/login and /admin/signup so this never
@@ -28,6 +37,7 @@ export async function middleware(request: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       });
 
       if (res.ok) {
@@ -44,15 +54,60 @@ export async function middleware(request: NextRequest) {
           });
           return response;
         }
+      } else if (res.status === 429 || res.status >= 500) {
+        return backendNotReady(request);
       }
     } catch {
-      // Network error — fall through to redirect
+      // Timed out, unreachable, or answered with something that is not JSON
+      // (a host's "starting up" page). None of these mean the login is bad.
+      return backendNotReady(request);
     }
   }
 
   const loginUrl = new URL("/admin/login", request.url);
   return NextResponse.redirect(loginUrl);
 }
+
+function backendNotReady(request: NextRequest) {
+  // Server actions are POSTs. Answering them with a page of our own would break
+  // the button and could lose what was typed.
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return NextResponse.next();
+  }
+
+  return new NextResponse(WAKING_PAGE, {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Retry-After": "5",
+    },
+  });
+}
+
+// Plain HTML on purpose: nothing else needs to load. An empty href reloads the
+// current address.
+const WAKING_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="5">
+<title>Server dey wake up</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; font-family: system-ui, sans-serif; text-align: center; background: #f8f9fb; color: #0f1e3d; }
+  a { display: inline-block; padding: 12px 28px; border-radius: 12px; background: #1759bd; color: #fff; font-weight: 700; text-decoration: none; }
+  @media (prefers-color-scheme: dark) { body { background: #0f1117; color: #f3f4f6; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Server dey wake up</h1>
+  <p>E dey take small time. This page go try again by itself.</p>
+  <p><a href="">Try again now</a></p>
+</main>
+</body>
+</html>`;
 
 export const config = {
   // Runs on all /admin routes except the unauthenticated auth pages
