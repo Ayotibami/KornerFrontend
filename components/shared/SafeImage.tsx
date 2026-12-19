@@ -7,9 +7,13 @@
 // browser's broken-image icon. The default fallback is nothing, so the
 // container's own background (every avatar/cover wrapper has one) shows
 // through and the page still looks intentional.
+//
+// ImageKit pictures are resized by ImageKit itself (see imagekitLoader), not
+// by Vercel. GIFs are served as stored so they keep moving.
 
 import Image, { type ImageProps } from "next/image";
 import { useState, type ReactNode } from "react";
+import { imagekitLoader, isImageKitUrl } from "@/lib/imagekitLoader";
 
 export default function SafeImage({
   fallback = null,
@@ -22,9 +26,13 @@ export default function SafeImage({
   const current = typeof props.src === "string" ? props.src : "";
   if (failedSrc !== null && failedSrc === current) return <>{fallback}</>;
 
+  const fromImageKit = isImageKitUrl(current);
+  const isGif = fromImageKit && /\.gif(\?|$)/i.test(current);
+
   return (
     <Image
       {...props}
+      {...(fromImageKit && !props.unoptimized ? (isGif ? { unoptimized: true } : { loader: imagekitLoader }) : {})}
       onError={(e) => {
         setFailedSrc(current);
         onError?.(e);
