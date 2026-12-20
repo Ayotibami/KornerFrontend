@@ -7,5 +7,10 @@ export async function loadMoreStories(
   limit: number,
   offset: number,
 ): Promise<{ stories: PublicStorySummary[]; hasMore: boolean }> {
-  return getPublicStories(limit, offset);
+  try {
+    return await getPublicStories(limit, offset);
+  } catch {
+    // Keep the button so the reader can simply press it again.
+    return { stories: [], hasMore: true };
+  }
 }

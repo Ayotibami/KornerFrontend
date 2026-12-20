@@ -6,6 +6,8 @@
 // Autosave fires silently in the background every ~3 seconds; invalidating
 // the cache that frequently is wasteful and unnecessary.
 
+import { revalidateTag } from "next/cache";
+import { PUBLIC_CACHE_TAG } from "@/lib/publicCache";
 import { apiRequest } from "@/lib/api";
 import type { ApiResult } from "@/types/api";
 import type { EditorBlock } from "@/context/StoryEditorContext";
@@ -36,6 +38,7 @@ export async function autosaveExistingStory(
       method: "PATCH",
       body: JSON.stringify({ title, subtitle, excerpt, reading_time, cover_image, stori_blocks: mapBlocks(blocks) }),
     });
+    revalidateTag(PUBLIC_CACHE_TAG, "max");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
     const status = (err as { status?: number }).status ?? 500;

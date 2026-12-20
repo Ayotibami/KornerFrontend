@@ -8,7 +8,8 @@
 //   This separate type reflects the actual shape the backend returns for this endpoint.
 //   Note: `image_url` in StoriBlock stays snake_case — that's what the backend sends.
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_CACHE_TAG } from "@/lib/publicCache";
 import { redirect } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { ApiResult } from "@/types/api";
@@ -81,6 +82,7 @@ export async function updateStory(
         })),
       }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
@@ -123,6 +125,7 @@ export async function submitStoryForReviewFromCard(storiId: string): Promise<Api
 export async function revertStoryToDraft(storiId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/stories/revert/${storiId}`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
@@ -139,6 +142,7 @@ export async function revertStoryToDraft(storiId: string): Promise<ApiResult<voi
 export async function publishStoriMaster(storiId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/stories/${storiId}/publish`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     revalidatePath(`/admin/stories/${storiId}`);
     return { ok: true, data: undefined };
@@ -152,6 +156,7 @@ export async function publishStoriMaster(storiId: string): Promise<ApiResult<voi
 export async function unpublishStoriMaster(storiId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/stories/${storiId}/unpublish`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     revalidatePath(`/admin/stories/${storiId}`);
     return { ok: true, data: undefined };
@@ -165,6 +170,7 @@ export async function unpublishStoriMaster(storiId: string): Promise<ApiResult<v
 export async function approveStoriMaster(storiId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/stories/${storiId}/approve`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     revalidatePath(`/admin/stories/${storiId}`);
     return { ok: true, data: undefined };
@@ -181,6 +187,7 @@ export async function rejectStoriMaster(storiId: string, reason?: string): Promi
       method: "PATCH",
       body: JSON.stringify({ reason: reason?.trim() || null }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     revalidatePath(`/admin/stories/${storiId}`);
     return { ok: true, data: undefined };
@@ -194,6 +201,7 @@ export async function rejectStoriMaster(storiId: string, reason?: string): Promi
 export async function deleteStoriMaster(storiId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/stories/${storiId}`, { method: "DELETE" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/home");
     return { ok: true, data: undefined };
   } catch (err: unknown) {

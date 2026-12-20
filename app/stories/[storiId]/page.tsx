@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 
-export const revalidate = 60;
+export const revalidate = 300;
+
+// No story is built ahead of time; each is saved the first time it is opened.
+export function generateStaticParams() {
+  return [];
+}
 import { notFound } from "next/navigation";
 import GoBackButton from "@/components/usercomponent/GoBackButton";
 import DarkModeToggle from "@/components/usercomponent/DarkModeToggle";

@@ -5,7 +5,8 @@
 // verify/unverify revalidate this page (not redirect) so the client gets
 // ok:true back and can show a toast while staying put.
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_CACHE_TAG } from "@/lib/publicCache";
 import { apiRequest } from "@/lib/api";
 import type { ApiResult } from "@/types/api";
 import type { AdminDetail } from "@/types/admin";
@@ -25,6 +26,7 @@ export async function getAdminDetail(adminId: string): Promise<ApiResult<AdminDe
 export async function verifyAdmin(adminId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/admins/${adminId}/verify`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/writers");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
@@ -37,6 +39,7 @@ export async function verifyAdmin(adminId: string): Promise<ApiResult<void>> {
 export async function unverifyAdmin(adminId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/admins/${adminId}/unverify`, { method: "PATCH" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/writers");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
@@ -55,6 +58,7 @@ export async function setAdminRole(
       method: "PATCH",
       body: JSON.stringify({ role }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/writers");
     return { ok: true, data: undefined };
   } catch (err: unknown) {
@@ -67,6 +71,7 @@ export async function setAdminRole(
 export async function deleteAdmin(adminId: string): Promise<ApiResult<void>> {
   try {
     await apiRequest(`/master/admins/${adminId}`, { method: "DELETE" });
+    updateTag(PUBLIC_CACHE_TAG);
     revalidatePath("/admin/writers");
     return { ok: true, data: undefined };
   } catch (err: unknown) {

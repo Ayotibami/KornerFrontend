@@ -9,7 +9,8 @@ import { getPublicStories } from "@/lib/publicApi";
 // excludeStoriId keeps the current story out of its own "other stories" list.
 export default async function OtherStories({ excludeStoriId }: { excludeStoriId: string }) {
   // Fetch one extra so filtering out the current story still leaves 3
-  const { stories: all } = await getPublicStories(4, 0);
+  // The story itself matters more than this list: never fail the page over it.
+  const { stories: all } = await getPublicStories(4, 0).catch(() => ({ stories: [] }));
   const stories = all.filter((s) => s.stori_id !== excludeStoriId);
 
   return (

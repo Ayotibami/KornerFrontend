@@ -17,12 +17,19 @@ export default function LoadMoreStories({
 }) {
   const [stories, setStories] = useState(initialStories);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [offset, setOffset] = useState(initialStories.length);
   const [isPending, startTransition] = useTransition();
 
   const loadMore = () => {
     startTransition(async () => {
-      const result = await loadMoreStories(pageSize, stories.length);
-      setStories((prev) => [...prev, ...result.stories]);
+      const result = await loadMoreStories(pageSize, offset);
+      setOffset((n) => n + result.stories.length);
+      // Saved pages can be a few minutes apart, so a story published in between
+      // can push one we already show into the next batch.
+      setStories((prev) => [
+        ...prev,
+        ...result.stories.filter((s) => !prev.some((p) => p.stori_id === s.stori_id)),
+      ]);
       setHasMore(result.hasMore);
     });
   };

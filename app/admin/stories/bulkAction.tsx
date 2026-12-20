@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_CACHE_TAG } from "@/lib/publicCache";
 import { apiRequest } from "@/lib/api";
 
 type BulkResult<T> =
@@ -15,6 +16,7 @@ export async function bulkPublishStories(
       method: "POST",
       body: JSON.stringify({ storiIds }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     const data = await res.json();
     revalidatePath("/admin/stories");
     return { ok: true, published: data.published };
@@ -31,6 +33,7 @@ export async function bulkDeleteStories(
       method: "POST",
       body: JSON.stringify({ storiIds }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     const data = await res.json();
     revalidatePath("/admin/stories");
     return { ok: true, deleted: data.deleted };
@@ -47,6 +50,7 @@ export async function bulkUnpublishStories(
       method: "POST",
       body: JSON.stringify({ storiIds }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     const data = await res.json();
     revalidatePath("/admin/stories");
     return { ok: true, unpublished: data.unpublished };
@@ -63,6 +67,7 @@ export async function bulkRejectStories(
       method: "POST",
       body: JSON.stringify({ storiIds }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     const data = await res.json();
     revalidatePath("/admin/stories");
     return { ok: true, rejected: data.rejected };

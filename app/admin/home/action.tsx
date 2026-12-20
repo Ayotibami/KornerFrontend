@@ -20,6 +20,8 @@
 // won't crash the entire Navbar. The Navbar and AdminGreeting both handle null
 // with graceful fallbacks (empty avatar circle, "Admin" name).
 
+import { updateTag } from "next/cache";
+import { PUBLIC_CACHE_TAG } from "@/lib/publicCache";
 import { cache } from "react";
 import { apiRequest } from "@/lib/api";
 import type { AdminProfile } from "@/types/admin";
@@ -66,6 +68,7 @@ export async function updateProfile(
       method: "PATCH",
       body: JSON.stringify({ name, bio, avatar_url, avatar_public_id: avatar_public_id ?? null }),
     });
+    updateTag(PUBLIC_CACHE_TAG);
     return { ok: true, data: undefined };
   } catch (err: unknown) {
     const status = (err as { status?: number }).status ?? 500;
