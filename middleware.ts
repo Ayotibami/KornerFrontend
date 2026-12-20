@@ -13,12 +13,20 @@ const REFRESH_TIMEOUT_MS = 20_000;
 //   1. auth_token cookie present → let through (token still valid)
 //   2. auth_token missing, refresh_token present → call POST /admin/refresh
 //        success     → set new auth_token cookie, let through
-//        refused     → redirect to login
+//        refused     → login has expired (see 4)
 //        no answer   → backend is asleep or down; keep the admin logged in
 //                        page load   → "waking up" page that retries by itself
 //                        form/button → let through; apiRequest refreshes there,
 //                                      where it may wait for the backend
-//   3. neither cookie → redirect to login
+//   3. neither cookie → login has expired (see 4)
+//   4. login expired:  page load   → redirect to login
+//                      form/button → let through; apiRequest answers "Session
+//                                    expired", which the button can show. A
+//                                    redirect here leaves it spinning forever.
+//
+// Letting a form/button through is safe because this check is not what protects
+// the data: every admin action calls the backend with apiRequest, and the
+// backend verifies the token itself.
 //
 // The matcher excludes /admin/login and /admin/signup so this never
 // runs on the auth pages and there's no redirect loop.
@@ -26,6 +34,9 @@ const REFRESH_TIMEOUT_MS = 20_000;
 export async function middleware(request: NextRequest) {
   const accessToken = request.cookies.get("auth_token")?.value;
   const refreshToken = request.cookies.get("refresh_token")?.value;
+
+  // Server actions are POSTs: they expect data back, not one of our pages.
+  const isPageLoad = request.method === "GET" || request.method === "HEAD";
 
   if (accessToken) {
     return NextResponse.next();
@@ -55,23 +66,27 @@ export async function middleware(request: NextRequest) {
           return response;
         }
       } else if (res.status === 429 || res.status >= 500) {
-        return backendNotReady(request);
+        return backendNotReady(isPageLoad);
       }
     } catch {
       // Timed out, unreachable, or answered with something that is not JSON
       // (a host's "starting up" page). None of these mean the login is bad.
-      return backendNotReady(request);
+      return backendNotReady(isPageLoad);
     }
+  }
+
+  if (!isPageLoad) {
+    return NextResponse.next();
   }
 
   const loginUrl = new URL("/admin/login", request.url);
   return NextResponse.redirect(loginUrl);
 }
 
-function backendNotReady(request: NextRequest) {
-  // Server actions are POSTs. Answering them with a page of our own would break
-  // the button and could lose what was typed.
-  if (request.method !== "GET" && request.method !== "HEAD") {
+function backendNotReady(isPageLoad: boolean) {
+  // Answering a button with a page of our own would break it and could lose
+  // what was typed.
+  if (!isPageLoad) {
     return NextResponse.next();
   }
 
